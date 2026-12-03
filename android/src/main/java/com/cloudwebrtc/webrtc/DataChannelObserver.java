@@ -1,3 +1,4 @@
+// Modified by Shaling AI in 2026.
 package com.cloudwebrtc.webrtc;
 
 import com.cloudwebrtc.webrtc.utils.AnyThreadSink;
@@ -20,6 +21,8 @@ class DataChannelObserver implements DataChannel.Observer, EventChannel.StreamHa
     private final EventChannel eventChannel;
     private EventChannel.EventSink eventSink;
     private final ArrayList eventQueue = new ArrayList();
+    // Shaling AI fork patch W2: serialize queue and sink access for this channel.
+    private final Object eventLock = new Object();
 
     DataChannelObserver(BinaryMessenger messenger, String peerConnectionId, String flutterId,
                         DataChannel dataChannel) {
@@ -46,16 +49,22 @@ class DataChannelObserver implements DataChannel.Observer, EventChannel.StreamHa
 
     @Override
     public void onListen(Object o, EventChannel.EventSink sink) {
-        eventSink = new AnyThreadSink(sink);
-        for(Object event : eventQueue) {
-            eventSink.success(event);
+        // Shaling AI fork patch W2: drain queued events before new events can post.
+        synchronized (eventLock) {
+            eventSink = new AnyThreadSink(sink);
+            for (Object event : eventQueue) {
+                eventSink.success(event);
+            }
+            eventQueue.clear();
         }
-        eventQueue.clear();
     }
 
     @Override
     public void onCancel(Object o) {
-        eventSink = null;
+        // Shaling AI fork patch W2: share the lock with sendEvent.
+        synchronized (eventLock) {
+            eventSink = null;
+        }
     }
     
     @Override
@@ -103,10 +112,13 @@ class DataChannelObserver implements DataChannel.Observer, EventChannel.StreamHa
     }
 
     private void sendEvent(ConstraintsMap params) {
-        if (eventSink != null) {
-            eventSink.success(params.toMap());
-        } else {
-            eventQueue.add(params.toMap());
+        // Shaling AI fork patch W2: serialize event delivery with listener changes.
+        synchronized (eventLock) {
+            if (eventSink != null) {
+                eventSink.success(params.toMap());
+            } else {
+                eventQueue.add(params.toMap());
+            }
         }
     }
 }
