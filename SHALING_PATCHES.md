@@ -45,6 +45,7 @@ Apps pin only commits listed here. The tip of a line may be ahead of its last ta
 
 | Tag | Commit | Base | Patches |
 |---|---|---|---|
+| `shaling/v1.5.2-1` | Annotated tag target | `v1.5.2` | W1, W2 (Darwin) |
 
 ## Patches
 
@@ -85,6 +86,13 @@ the graph. `livekit_client` pins `WebRTC-SDK` in its own podspec, so an app that
 
 **Validation.** No unit test can reach this path. Validate on a physical iOS device: start a call that publishes the
 microphone, background the app, and end the call while it is in the background. Repeat several times.
+
+### W2: Serialize data channel event delivery
+
+Backport [flutter-webrtc#2118](https://github.com/flutter-webrtc/flutter-webrtc/pull/2118)
+from upstream 1.6.0 for iOS and macOS. The Flutter stream handler and WebRTC delegate
+serialize queue and listener access with one lock per channel. Both locally created
+and remotely opened channels initialize the event queue before assigning the delegate.
 
 ## Consumers
 
