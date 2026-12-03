@@ -89,10 +89,9 @@ microphone, background the app, and end the call while it is in the background. 
 ### W2: Serialize data channel event delivery
 
 Backport [flutter-webrtc#2118](https://github.com/flutter-webrtc/flutter-webrtc/pull/2118)
-from upstream 1.6.0. Darwin and Android serialize accesses to the queue and listener
-with a per-channel lock. Darwin also initializes the event queue before assigning the
-delegate for both locally created and remotely opened channels. W1 still supplies the
-Darwin WebRTC-SDK pin.
+from upstream 1.6.0 for iOS and macOS. The Flutter stream handler and WebRTC delegate
+serialize queue and listener access with one lock per channel. Both locally created
+and remotely opened channels initialize the event queue before assigning the delegate.
 
 ## Consumers
 
