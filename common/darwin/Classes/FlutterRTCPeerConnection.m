@@ -1,3 +1,4 @@
+// Modified by Shaling AI in 2026.
 #import "FlutterRTCPeerConnection.h"
 #import <objc/runtime.h>
 #import "AudioUtils.h"
@@ -574,6 +575,8 @@
   NSString* flutterChannelId = [[NSUUID UUID] UUIDString];
   NSNumber* dataChannelId = [NSNumber numberWithInteger:dataChannel.channelId];
   dataChannel.peerConnectionId = peerConnection.flutterId;
+  // Shaling AI fork patch W2: initialize before receiving delegate callbacks.
+  dataChannel.eventQueue = nil;
   dataChannel.delegate = self;
   peerConnection.dataChannels[flutterChannelId] = dataChannel;
 
@@ -584,7 +587,6 @@
 
   dataChannel.eventChannel = eventChannel;
   dataChannel.flutterChannelId = flutterChannelId;
-  dataChannel.eventQueue = nil;
 
   dispatch_async(dispatch_get_main_queue(), ^{
     // setStreamHandler on main thread

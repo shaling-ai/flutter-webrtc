@@ -45,6 +45,8 @@ Apps pin only commits listed here. The tip of a line may be ahead of its last ta
 
 | Tag | Commit | Base | Patches |
 |---|---|---|---|
+| `shaling/v1.5.2-1` | Annotated tag target | `v1.5.2` | W1, W2 (Darwin) |
+| `shaling/v1.5.2-2` | Annotated tag target | `shaling/v1.5.2-1` | W1, W2 (Darwin and Android) |
 
 ## Patches
 
@@ -86,7 +88,15 @@ the graph. `livekit_client` pins `WebRTC-SDK` in its own podspec, so an app that
 **Validation.** No unit test can reach this path. Validate on a physical iOS device: start a call that publishes the
 microphone, background the app, and end the call while it is in the background. Repeat several times.
 
-### W2: Passive network monitoring on older Huawei and Honor Android
+### W2: Serialize data channel event delivery
+
+Backport [flutter-webrtc#2118](https://github.com/flutter-webrtc/flutter-webrtc/pull/2118)
+from upstream 1.6.0 for iOS, macOS and Android. On all three platforms, the stream
+handler and WebRTC callbacks use one lock per channel to serialize listener changes,
+queued event replay and new event delivery. On Darwin, both locally created and
+remotely opened channels initialize the event queue before assigning the delegate.
+
+### W3: Passive network monitoring on older Huawei and Honor Android
 
 On Huawei and Honor devices running API 23–29, callback registration can throw
 `ConnectivityManager.TooManyRequestsException`. When this escapes the Java

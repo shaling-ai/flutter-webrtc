@@ -1,3 +1,4 @@
+// Modified by Shaling AI in 2026.
 #import "FlutterRTCDataChannel.h"
 #import <WebRTC/RTCDataChannelConfiguration.h>
 #import <objc/runtime.h>
@@ -53,19 +54,23 @@
 #pragma mark - FlutterStreamHandler methods
 
 - (FlutterError* _Nullable)onCancelWithArguments:(id _Nullable)arguments {
-  self.eventSink = nil;
+  // Shaling AI fork patch W2: share the channel lock with sendEvent.
+  @synchronized(self) {
+    self.eventSink = nil;
+  }
   return nil;
 }
 
 - (FlutterError* _Nullable)onListenWithArguments:(id _Nullable)arguments
                                        eventSink:(nonnull FlutterEventSink)sink {
-  self.eventSink = sink;
-  NSEnumerator* enumerator = [self.eventQueue objectEnumerator];
-  id event;
-  while ((event = enumerator.nextObject) != nil) {
-    postEvent(sink, event);
-  };
-  self.eventQueue = nil;
+  // Shaling AI fork patch W2: drain queued events before new events can post.
+  @synchronized(self) {
+    self.eventSink = sink;
+    for (id event in self.eventQueue) {
+      postEvent(sink, event);
+    }
+    self.eventQueue = nil;
+  }
   return nil;
 }
 @end
@@ -85,8 +90,9 @@
     NSString* flutterId = [[NSUUID UUID] UUIDString];
     peerConnection.dataChannels[flutterId] = dataChannel;
     dataChannel.flutterChannelId = flutterId;
-    dataChannel.delegate = self;
+    // Shaling AI fork patch W2: initialize before receiving delegate callbacks.
     dataChannel.eventQueue = nil;
+    dataChannel.delegate = self;
 
     FlutterEventChannel* eventChannel = [FlutterEventChannel
         eventChannelWithName:[NSString stringWithFormat:@"FlutterWebRTC/dataChannelEvent%1$@%2$@",
@@ -163,13 +169,15 @@
 }
 
 - (void)sendEvent:(id)event withChannel:(RTCDataChannel*)channel {
-  if (channel.eventSink) {
-    postEvent(channel.eventSink, event);
-  } else {
-    if (!channel.eventQueue) {
-      channel.eventQueue = [NSMutableArray array];
+  // Shaling AI fork patch W2: serialize event delivery with listener changes.
+  @synchronized(channel) {
+    FlutterEventSink eventSink = channel.eventSink;
+    if (eventSink) {
+      postEvent(eventSink, event);
+    } else {
+      NSArray<id>* eventQueue = channel.eventQueue;
+      channel.eventQueue = eventQueue ? [eventQueue arrayByAddingObject:event] : @[ event ];
     }
-    channel.eventQueue = [channel.eventQueue arrayByAddingObject:event];
   }
 }
 
